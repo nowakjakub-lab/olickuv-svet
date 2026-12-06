@@ -25,13 +25,13 @@ const GR=[],WA=[],SA=[],RO=[];
 for(let k=0;k<16;k++){GR.push(`hsl(${86+k*1.4},${38+(k%2)*2}%,${30+k*.9}%)`);WA.push(`hsl(${206-k*.6},58%,${34+k*1.1}%)`);SA.push(`hsl(42,${40+k%3*3}%,${62+k*.7}%)`);RO.push(`hsl(35,${4+k%3*2}%,${42+k}%)`)}
 // terén: 0 tráva, 1 voda, 2 písek, 3 skála ; stromy: 0 nic, 1 listnatý, 2 jehličnatý, 3 stromek
 function chunk(cx,cy){const key=(cx+50000)*100000+(cy+50000);let c=chunks.get(key);if(c)return c;
- const n=CH*CH;c={t:new Uint8Array(n),tr:new Uint8Array(n),v:new Uint8Array(n),sh:new Uint8Array(n)};
+ const n=CH*CH;c={t:new Uint8Array(n),tr:new Uint8Array(n),v:new Uint8Array(n),sh:new Uint8Array(n),h:new Uint8Array(n)};
  for(let j=0;j<CH;j++)for(let i=0;i<CH;i++){const x=cx*CH+i,y=cy*CH+j,d2=x*x+y*y,k=j*CH+i;
   let h=fbm(x/56,y/56,1);h+=(.56-h)*Math.exp(-d2/420);
   const m=fbm(x/26,y/26,2);let t=0,tr=0;
   if(h<.33)t=1;else if(h<.36)t=2;else if(h>.73)t=3;
   else if(d2>45){if(m>.54){if(hash(x,y,3)<.82)tr=(m>.6||hash(x,y,4)<.35)?2:1}else if(hash(x,y,5)<.025)tr=1}
-  c.t[k]=t;c.tr[k]=tr;c.v[k]=hash(x,y,6)*256|0;c.sh[k]=Math.max(0,Math.min(15,(fbm(x/9,y/9,7)-.2)*28|0))}
+  c.t[k]=t;c.tr[k]=tr;c.h[k]=Math.max(0,Math.min(255,h*255|0));c.v[k]=hash(x,y,6)*256|0;c.sh[k]=Math.max(0,Math.min(15,(fbm(x/9,y/9,7)-.2)*28|0))}
  chunks.set(key,c);return c}
 const K=(x,y)=>(x+1e6)*2e6+(y+1e6);
 const KX=k=>Math.floor(k/2e6)-1e6,KY=k=>k%2e6-1e6;
@@ -56,7 +56,8 @@ const B={
  shop:{n:'Obchod',sz:1,cost:{m:300,plank:6},jobs:1,need:{goods:6},d:'Prodává lidem zboží a vydělává peníze.'},
  store:{n:'Sklad',sz:1,cost:{m:400,plank:10,stone:6},jobs:1,store:1,d:'Schová suroviny a rozváží je dál. Hodí se daleko od věže.'},
 };
-const TOOLS=['look','road','house','farm','lumber','forester','quarry','saw','factory','shop','store','bull'];
+const GROUPS=[['Mapa a cesty',['look','road','bull']],['Bydlení a jídlo',['house','farm']],['Les a dřevo',['lumber','forester','saw']],['Kámen',['quarry']],['Výroba a obchod',['factory','shop','store']]];
+const TOOLS=GROUPS.flatMap(x=>x[1]);
 const TN={look:'Prohlížet',road:'Silnice',bull:'Bourat'};
 const RCOST=5;
 const costText=c=>Object.entries(c).map(([r,v])=>r==='m'?v+' Kč':v+' '+RES[r][0].toLowerCase()).join(' · ');
@@ -200,7 +201,12 @@ function win(f,x,y,w,d,h,u,v,uw,vh,z=0){let q;
  g.fillStyle=LP?`rgba(255,212,120,${Math.min(1,dark*1.4)})`:(f==='L'?'#4f6f86':'#6d8fa6');g.beginPath();g.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();g.fill()}
 function circ(sx,sy,r,col){if(LP)return;g.fillStyle=col;g.beginPath();g.arc(sx,sy,Math.max(.5,r),0,7);g.fill()}
 function ell(sx,sy,rx,ry,col){if(LP)return;g.fillStyle=col;g.beginPath();g.ellipse(sx,sy,Math.max(.5,rx),Math.max(.5,ry),0,0,7);g.fill()}
-const shadow=(x,y,w,d,o=.35)=>poly([P(x+.08,y+.08),P(x+w+o,y+.08),P(x+w+o,y+d+o*.6),P(x+.08,y+d+o*.6)],'rgba(15,35,10,.25)');
+let SV=[.5,.5],SHA=.25;
+function hull(p){p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+ for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+ for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}up.pop();lo.pop();return lo.concat(up)}
+function shadow(x,y,w,d,h=.5){if(LP||SHA<=0)return;const vx=SV[0]*h,vy=SV[1]*h;
+ poly(hull([[x,y],[x+w,y],[x+w,y+d],[x,y+d],[x+vx,y+vy],[x+w+vx,y+vy],[x+w+vx,y+d+vy],[x+vx,y+d+vy]]).map(q=>P(q[0],q[1])),`rgba(12,30,14,${SHA})`)}
 
 function drawRoad(i,j,a){const e=.16,c=.24;
  const arms=(m,col)=>{rectW(i+m,j+m,i+1-m,j+1-m,col);if(a[0])rectW(i+m,j+m,i+1,j+1-m,col);if(a[1])rectW(i,j+m,i+1-m,j+1-m,col);if(a[2])rectW(i+m,j+m,i+1-m,j+1,col);if(a[3])rectW(i+m,j,i+1-m,j+1-m,col)};
@@ -208,10 +214,10 @@ function drawRoad(i,j,a){const e=.16,c=.24;
  if(TW>=44){const w=.025;if(a[0])rectW(i+.62,j+.5-w,i+.86,j+.5+w,'#e8e2c4');if(a[1])rectW(i+.14,j+.5-w,i+.38,j+.5+w,'#e8e2c4');if(a[2])rectW(i+.5-w,j+.62,i+.5+w,j+.86,'#e8e2c4');if(a[3])rectW(i+.5-w,j+.14,i+.5+w,j+.38,'#e8e2c4')}}
 function drawTree(i,j,k,v){if(LP)return;const ox=((v&15)/15-.5)*.36,oy=((v>>4)/15-.5)*.36,[sx,sy]=P(i+.5+ox,j+.5+oy),s=TW*(.82+(v%9)/30);
  if(k===3){ell(sx,sy,s*.08,s*.03,'rgba(15,35,10,.3)');g.fillStyle='#6a4a2a';g.fillRect(sx-1,sy-s*.12,2,s*.12);circ(sx,sy-s*.14,s*.07,'#5aa04a');return}
- ell(sx+s*.08,sy+s*.02,s*.24,s*.09,'rgba(15,35,10,.3)');
+ if(SHA>0){const[qx,qy]=P(i+.5+ox+SV[0]*.45,j+.5+oy+SV[1]*.45);ell(qx,qy,s*.22,s*.1,`rgba(12,30,14,${SHA*1.1})`)}
  if(TW<36){if(k===2){poly([[sx,sy-s*.6],[sx+s*.16,sy-s*.05],[sx-s*.16,sy-s*.05]],'#2d5a34')}else circ(sx,sy-s*.3,s*.2,'#3b7a33');return}
  if(k===1){g.fillStyle='#5e4026';g.fillRect(sx-s*.025,sy-s*.25,s*.05,s*.25);
-  circ(sx-s*.1,sy-s*.33,s*.15,'#2c6428');circ(sx+s*.1,sy-s*.35,s*.15,'#2c6428');circ(sx,sy-s*.47,s*.16,'#367a30');circ(sx-s*.05,sy-s*.5,s*.09,'#4f9a3e');circ(sx+s*.07,sy-s*.41,s*.07,'#46903a')}
+  const tn=v%3;const D=['#2a5e26','#33652a','#2f5a22'][tn],M=['#3a7d32','#467f30','#3f7a2c'][tn],L=['#5aa244','#68a63f','#5e9c3a'][tn];circ(sx-s*.12,sy-s*.31,s*.15,D);circ(sx+s*.12,sy-s*.33,s*.15,D);circ(sx,sy-s*.3,s*.14,D);circ(sx-s*.06,sy-s*.45,s*.16,M);circ(sx+s*.08,sy-s*.43,s*.14,M);circ(sx-s*.09,sy-s*.5,s*.09,L);circ(sx+s*.03,sy-s*.55,s*.07,L);circ(sx-s*.15,sy-s*.38,s*.06,L)}
  else{g.fillStyle='#5e4026';g.fillRect(sx-s*.02,sy-s*.12,s*.04,s*.12);
   for(let l=0;l<3;l++){const yb=sy-s*(.08+l*.17),w=s*(.2-l*.045),ht=s*.3;poly([[sx,yb-ht],[sx+w,yb],[sx-w,yb]],'#234a2b');poly([[sx,yb-ht],[sx,yb],[sx-w,yb]],'#2f6238')}}}
 function drawRocks(i,j,v,left){if(LP)return;const n=left>20?3:left>8?2:1;
@@ -220,13 +226,13 @@ function drawRocks(i,j,v,left){if(LP)return;const n=left>20?3:left>8?2:1;
 
 const BODY=[['#e9dcc0','#f6ead0'],['#d7b9a1','#e6cbb4'],['#c9d3d8','#dde5e9'],['#e4c88f','#f0d8a5']],ROOF=[['#9c3b2a','#b84a36'],['#5b4a42','#6e5a50'],['#3f5d6e','#4f7386'],['#8a4f2a','#a3613a']];
 const DRAW={
- hq(b){const{x,y}=b;shadow(x+.1,y+.1,1.8,1.8);prism(x+.1,y+.1,1.8,1.8,.35,'#7d7a72','#959188','#a9a59a');
+ hq(b){const{x,y}=b;shadow(x+.1,y+.1,1.8,1.8,.4);shadow(x+.6,y+.6,.8,.8,2.4);prism(x+.1,y+.1,1.8,1.8,.35,'#7d7a72','#959188','#a9a59a');
   for(let k=0;k<4;k++){prism(x+.1+k*.45,y+1.75,.15,.15,.15,'#7d7a72','#959188','#b3afa4',.35);prism(x+1.75,y+.1+k*.45,.15,.15,.15,'#7d7a72','#959188','#b3afa4',.35)}
   prism(x+.6,y+.6,.8,.8,2,'#8e8a80','#aaa699','#bdb8aa',.35);win('L',x+.6,y+.6,.8,.8,2,.38,.55,.24,.18,.35);win('R',x+.6,y+.6,.8,.8,2,.38,.55,.24,.18,.35);win('R',x+.6,y+.6,.8,.8,2,.38,.2,.24,.18,.35);
   for(const[a,c]of[[0,0],[.6,0],[0,.6],[.6,.6]])prism(x+.6+a,y+.6+c,.2,.2,.2,'#8e8a80','#aaa699','#c8c3b4',2.35);
   if(!LP){const[px,py]=P(x+1,y+1,2.35);g.strokeStyle='#4a3a2a';g.lineWidth=Math.max(1,TW*.025);g.beginPath();g.moveTo(px,py);g.lineTo(px,py-TW*.45);g.stroke();
    const wv=Math.sin(S.time*4)*TW*.03;poly([[px,py-TW*.45],[px+TW*.28,py-TW*.38+wv],[px,py-TW*.3]],'#2f9e5c')}},
- house(b){const{x,y}=b,v=b.id%4,r=(b.id>>2)%4,ax=b.id%2?'x':'y',c=BODY[v],rf=ROOF[r];shadow(x+.18,y+.18,.64,.64);
+ house(b){const{x,y}=b,v=b.id%4,r=(b.id>>2)%4,ax=b.id%2?'x':'y',c=BODY[v],rf=ROOF[r];shadow(x+.18,y+.18,.64,.64,.72);
   prism(x+.18,y+.18,.64,.64,.42,c[0],c[1]);win('L',x+.18,y+.18,.64,.64,.42,.15,.35,.2,.3);win('R',x+.18,y+.18,.64,.64,.42,.2,.35,.2,.3);win('R',x+.18,y+.18,.64,.64,.42,.6,.35,.2,.3);
   prism(x+.55,y+.75,.12,.07,.25,'#5a3a22','#6a4a2a');
   prism(x+.3,y+.3,.1,.1,.35,'#7a5a4a','#8a6a5a','#5a4a40',.5);
@@ -234,31 +240,31 @@ const DRAW={
  farm(b){const{x,y}=b,ripe=.5+.5*Math.sin(S.time/60);rectW(x+.05,y+.05,x+1.95,y+1.95,'#7a5a32');
   const col=`hsl(${48-ripe*20},${55+ripe*15}%,${42+ripe*10}%)`;for(let k=0;k<6;k++)rectW(x+.1,y+.95+k*.16,x+1.9,y+1.05+k*.16,col);
   for(let k=0;k<4;k++)rectW(x+1+k*.23,y+.1,x+1.15+k*.23,y+.9,'#5f9a3a');
-  shadow(x+.1,y+.1,.8,.7);prism(x+.1,y+.1,.8,.7,.45,'#9a3324','#b23e2c');win('L',x+.1,y+.1,.8,.7,.45,.38,.0,.24,.6);
+  shadow(x+.1,y+.1,.8,.7,.8);shadow(x+.75,y+.08,.22,.22,1);prism(x+.1,y+.1,.8,.7,.45,'#9a3324','#b23e2c');win('L',x+.1,y+.1,.8,.7,.45,.38,.0,.24,.6);
   gable(x+.05,y+.05,.9,.8,.45,.35,'#4b3a33','#5a4840','#9a3324','x');
   prism(x+.75,y+.08,.22,.22,1,'#a9b0b4','#c6ccd0','#d7dde0');},
- lumber(b){const{x,y}=b;shadow(x+.2,y+.2,.55,.45);prism(x+.2,y+.2,.55,.45,.35,'#7a4f2c','#8f5f36');win('R',x+.2,y+.2,.55,.45,.35,.3,.4,.3,.3);
+ lumber(b){const{x,y}=b;shadow(x+.2,y+.2,.55,.45,.6);prism(x+.2,y+.2,.55,.45,.35,'#7a4f2c','#8f5f36');win('R',x+.2,y+.2,.55,.45,.35,.3,.4,.3,.3);
   gable(x+.15,y+.15,.65,.55,.35,.25,'#3e4a35','#4b5a40','#7a4f2c','x');
   const n=Math.min(6,b.out);for(let k=0;k<n;k++){const[sx,sy]=P(x+.3+(k%3)*.15,y+.85,.06+Math.floor(k/3)*.1);ell(sx,sy,TW*.05,TW*.05,'#8a5a30');circ(sx,sy,TW*.03,'#d8b07a')}},
- forester(b){const{x,y}=b;shadow(x+.25,y+.25,.5,.45);prism(x+.25,y+.25,.5,.45,.32,'#6d8a4c','#7fa05a');win('L',x+.25,y+.25,.5,.45,.32,.4,.0,.25,.65);
+ forester(b){const{x,y}=b;shadow(x+.25,y+.25,.5,.45,.54);prism(x+.25,y+.25,.5,.45,.32,'#6d8a4c','#7fa05a');win('L',x+.25,y+.25,.5,.45,.32,.4,.0,.25,.65);
   gable(x+.2,y+.2,.6,.55,.32,.22,'#2f5a30','#3a6a3a','#6d8a4c','y');
   for(let k=0;k<3;k++){const[sx,sy]=P(x+.2+k*.25,y+.9);circ(sx,sy-TW*.05,TW*.05,'#5aa04a')}},
  quarry(b){const{x,y}=b;rectW(x+.05,y+.05,x+.95,y+.95,'#8f8a7e');rectW(x+.2,y+.2,x+.8,y+.8,'#6e6a62');
   prism(x+.25,y+.25,.2,.2,.12,'#a5a39c','#c2c0b8','#d4d2ca');prism(x+.5,y+.3,.18,.18,.1,'#a5a39c','#c2c0b8','#d4d2ca');
   const n=Math.min(6,b.out);for(let k=0;k<n;k++)prism(x+.55+(k%2)*.16,y+.55+Math.floor(k/2)*.12,.12,.1,.1,'#9a9890','#b5b3ab','#cfcdc5');
   prism(x+.7,y+.1,.22,.18,.3,'#7a5a3a','#8a6a48','#5a4030')},
- saw(b){const{x,y}=b;shadow(x+.1,y+.25,.8,.5);prism(x+.1,y+.25,.8,.5,.36,'#86603a','#9a7046');win('L',x+.1,y+.25,.8,.5,.36,.1,.0,.3,.7);win('L',x+.1,y+.25,.8,.5,.36,.55,.4,.2,.3);
+ saw(b){const{x,y}=b;shadow(x+.1,y+.25,.8,.5,.58);prism(x+.1,y+.25,.8,.5,.36,'#86603a','#9a7046');win('L',x+.1,y+.25,.8,.5,.36,.1,.0,.3,.7);win('L',x+.1,y+.25,.8,.5,.36,.55,.4,.2,.3);
   gable(x+.05,y+.2,.9,.6,.36,.22,'#55493f','#655850','#86603a','x');
   const n=Math.min(8,b.out);for(let k=0;k<Math.ceil(n/2);k++)prism(x+.15,y+.85,.7,.1,.03,'#d9a66a','#e8bb82','#f2cc98',k*.03)},
- factory(b){const{x,y}=b;shadow(x+.15,y+.25,1.7,1.5);prism(x+.15,y+.25,1.7,1.5,.75,'#8f4430','#a8513a','#6e6a66');
+ factory(b){const{x,y}=b;shadow(x+.15,y+.25,1.7,1.5,.95);shadow(x+.35,y+.35,.2,.2,2.1);prism(x+.15,y+.25,1.7,1.5,.75,'#8f4430','#a8513a','#6e6a66');
   for(let k=0;k<4;k++)win('L',x+.15,y+.25,1.7,1.5,.75,.06+k*.24,.35,.14,.35);for(let k=0;k<3;k++)win('R',x+.15,y+.25,1.7,1.5,.75,.1+k*.3,.35,.16,.35);
   for(let k=0;k<4;k++)gable(x+.15+k*.425,y+.25,.425,1.5,.75,.22,'#7b8794','#9aa6b2','#8f4430','y');
   prism(x+.35,y+.35,.2,.2,2.1,'#7a3a2a','#8f4834','#3a3a3a');prism(x+.35,y+.35,.2,.2,.08,'#e8e8e8','#f8f8f8',null,1.7)},
- shop(b){const{x,y}=b;shadow(x+.15,y+.15,.7,.7);prism(x+.15,y+.15,.7,.7,.48,'#f1ece2','#fbf7ee','#cfc8ba');
+ shop(b){const{x,y}=b;shadow(x+.15,y+.15,.7,.7,.55);prism(x+.15,y+.15,.7,.7,.48,'#f1ece2','#fbf7ee','#cfc8ba');
   win('L',x+.15,y+.15,.7,.7,.48,.1,.1,.5,.45);win('R',x+.15,y+.15,.7,.7,.48,.1,.1,.8,.45);
   for(let k=0;k<6;k++){const u0=k/6,u1=(k+1)/6,col=k%2?'#fff':'#d8433b';poly([P(x+.15+u0*.7,y+.85,.42),P(x+.15+u1*.7,y+.85,.42),P(x+.15+u1*.7,y+.98,.3),P(x+.15+u0*.7,y+.98,.3)],col)}
   prism(x+.3,y+.45,.4,.06,.15,'#e0a820','#f2bd34',null,.48)},
- store(b){const{x,y}=b;shadow(x+.1,y+.1,.8,.8);prism(x+.1,y+.1,.8,.8,.5,'#6b7a86','#7f8f9c');prism(x+.3,y+.85,.4,.06,.32,'#3f4a54','#4b5864');
+ store(b){const{x,y}=b;shadow(x+.1,y+.1,.8,.8,.78);prism(x+.1,y+.1,.8,.8,.5,'#6b7a86','#7f8f9c');prism(x+.3,y+.85,.4,.06,.32,'#3f4a54','#4b5864');
   win('R',x+.1,y+.1,.8,.8,.5,.3,.55,.4,.2);gable(x+.05,y+.05,.9,.9,.5,.28,'#46525c','#56636e','#6b7a86','y')},
 };
 function drawOliver(x,y,s){const bob=Math.sin(S.time*3)*TW*.01,[px,py0]=P(x,y),py=py0+bob,k=TW*s;
@@ -279,24 +285,52 @@ function drawVeh(v){const a=v.pts[Math.min(v.seg,v.pts.length-2)],c=v.pts[Math.m
 const shadeC={};function shade(h,f){const k=h+f;if(shadeC[k])return shadeC[k];const n=parseInt(h.slice(1),16);let r=n>>16,gg=n>>8&255,b=n&255;
  const m=f<0?0:255,a=Math.abs(f);r=Math.round(r+(m-r)*a);gg=Math.round(gg+(m-gg)*a);b=Math.round(b+(m-b)*a);return shadeC[k]=`rgb(${r},${gg},${b})`}
 let smoke=[],flo=[],chips=[];
-function bubble(b,txt,col){const s=B[b.t].sz,[sx,sy]=P(b.x+s/2,b.y+s/2,s===2?2.4:1.4),r=Math.max(9,TW*.16);
- g.fillStyle='#fff';g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(sx,sy,r,0,7);g.fill();g.stroke();
- g.fillStyle=col;g.font=`800 ${r*1.3}px "Baloo 2",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,sx,sy+r*.08)}
-const STAT={road:['!','#d63c3c','Chybí silnice. Postav silnici hned vedle.'],work:['?','#2b7bd6','Nikdo tu nepracuje. Postav víc domů, ať je víc lidí.'],
- trees:['!','#e08a1e','V okolí už nejsou stromy. Postav sem lesníka nebo dřevorubce přesuň.'],rocks:['!','#e08a1e','V okolí nejsou žádné skály.'],
- input:['…','#7a7a7a','Čeká na suroviny. Zkontroluj silnice ke skladu.'],hungry:['!','#e0a01e','Lidé mají hlad! Potřebují farmu spojenou silnicí.'],full:['■','#7a7a7a','Sklad budovy je plný. Chybí silnice k věži nebo odběrateli.']};
-let hover=null,sel=null;
+function bubble(b,kind,col){const s=B[b.t].sz,[sx,sy]=P(b.x+s/2,b.y+s/2,s===2?2.5:1.45),r=Math.max(12,TW*.2),bob=Math.sin(S.time*4+b.id)*2;
+ g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(sx+1,sy+bob+2,r,0,7);g.fill();
+ g.fillStyle='#fff';g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(sx,sy+bob,r,0,7);g.fill();g.stroke();
+ g.beginPath();g.moveTo(sx-r*.3,sy+bob+r*.9);g.lineTo(sx,sy+bob+r*1.35);g.lineTo(sx+r*.3,sy+bob+r*.9);g.fillStyle=col;g.fill();pict(kind,sx,sy+bob,r*.72)}
+function pict(k,x,y,r){const G=g,C=(a,b,rr,c)=>{G.fillStyle=c;G.beginPath();G.arc(x+a*r,y+b*r,rr*r,0,7);G.fill()},E=(a,b,rx,ry,c,rot=0)=>{G.fillStyle=c;G.beginPath();G.ellipse(x+a*r,y+b*r,rx*r,ry*r,rot,0,7);G.fill()},
+ Rr=(a,b,w,h,c)=>{G.fillStyle=c;G.fillRect(x+a*r,y+b*r,w*r,h*r)},Pl=(pts,c)=>{G.fillStyle=c;G.beginPath();pts.forEach(([a,b],i)=>i?G.lineTo(x+a*r,y+b*r):G.moveTo(x+a*r,y+b*r));G.closePath();G.fill()},
+ X=()=>{G.strokeStyle='#d63c3c';G.lineWidth=Math.max(2,r*.22);G.lineCap='round';G.beginPath();G.moveTo(x+.2*r,y+.2*r);G.lineTo(x+.85*r,y+.85*r);G.moveTo(x+.85*r,y+.2*r);G.lineTo(x+.2*r,y+.85*r);G.stroke()};
+ switch(k){
+  case'wood':E(-.15,.15,.75,.36,'#8a5a30',-.45);E(.45,-.15,.3,.33,'#e2bb84',-.45);E(.45,-.15,.14,.16,'#b98a55',-.45);break;
+  case'stone':Pl([[-.8,.5],[-.6,-.3],[0,-.7],[.7,-.3],[.8,.5]],'#8f8f8a');Pl([[-.6,-.3],[0,-.7],[.1,-.1],[-.4,0]],'#c4c3bc');break;
+  case'food':G.strokeStyle='#b8862a';G.lineWidth=Math.max(1.5,r*.12);G.beginPath();G.moveTo(x,y+.9*r);G.lineTo(x,y-.5*r);G.stroke();for(let q=0;q<4;q++){E(-.22,-.6+q*.32,.2,.11,'#e9b949',-.6);E(.22,-.6+q*.32,.2,.11,'#e9b949',.6)}E(0,-.85,.12,.18,'#f0c860');break;
+  case'plank':for(let q=0;q<3;q++){Rr(-.85,-.45+q*.35,1.7,.28,q%2?'#e0a86a':'#d0955a');Rr(-.85,-.45+q*.35,1.7,.05,'#f2cc98')}break;
+  case'goods':Rr(-.7,-.6,1.4,1.2,'#5a9be0');Rr(-.7,-.6,1.4,.3,'#7fb6ee');Rr(-.1,-.6,.2,1.2,'#f2e6c8');break;
+  case'money':C(0,0,.85,'#e2a514');C(0,0,.68,'#ffcf3c');G.fillStyle='#b07c0a';G.font=`800 ${r*.95}px "Baloo 2",sans-serif`;G.textAlign='center';G.textBaseline='middle';G.fillText('Kč',x,y+r*.08);break;
+  case'people':case'work':{const c=k==='work'?'#2b7bd6':'#3a4a5a';C(0,-.45,.32,c);Pl([[-.6,.85],[-.5,.05],[0,-.1],[.5,.05],[.6,.85]],c);break}
+  case'road':Rr(-.9,-.45,1.8,.9,'#555b62');for(let q=0;q<3;q++)Rr(-.75+q*.55,-.06,.35,.12,'#f2eccc');break;
+  case'trees':Pl([[0,-.9],[.55,.35],[-.55,.35]],'#2f6a30');Rr(-.1,.35,.2,.45,'#6b4a2b');X();break;
+  case'rocks':Pl([[-.8,.5],[-.6,-.3],[0,-.7],[.7,-.3],[.8,.5]],'#8f8f8a');X();break;
+  case'hungry':E(0,.1,.8,.5,'#d99a4a');E(0,-.05,.75,.42,'#efb866');for(let q=0;q<3;q++)Rr(-.45+q*.35,-.25,.08,.3,'#c98a3a');break;
+  case'input':for(let q=0;q<3;q++)C(-.55+q*.55,0,.2,'#7a8590');break;
+  case'full':for(let q=0;q<3;q++)Rr(-.75+(q%2)*.5,.1-Math.floor(q/2)*.65,.6,.55,'#b5824a');break;
+ }}
+const STAT={road:['road','#d63c3c','Chybí silnice. Postav silnici hned vedle.'],work:['work','#2b7bd6','Nikdo tu nepracuje. Postav víc domů, ať je víc lidí.'],
+ trees:['trees','#e08a1e','V okolí už nejsou stromy. Postav sem lesníka nebo dřevorubce přesuň.'],rocks:['rocks','#e08a1e','V okolí nejsou žádné skály.'],
+ input:['input','#7a7a7a','Čeká na suroviny. Zkontroluj silnice ke skladu.'],hungry:['hungry','#e0a01e','Lidé mají hlad! Potřebují farmu spojenou silnicí.'],full:['full','#7a7a7a','Sklad budovy je plný. Chybí silnice k věži nebo odběrateli.']};
+let hover=null,sel=null,pend=null;
 function render(){
  g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#244e78';g.fillRect(0,0,W,H);
  const c=[S2W(0,0),S2W(W,0),S2W(0,H),S2W(W,H)],x0=Math.floor(Math.min(...c.map(p=>p[0])))-2,x1=Math.ceil(Math.max(...c.map(p=>p[0])))+1,y0=Math.floor(Math.min(...c.map(p=>p[1])))-2,y1=Math.ceil(Math.max(...c.map(p=>p[1])))+1;
- const objs=[],hw=TW/2+.6,hh=TW/4+.4,wt=Math.floor(S.time*1.5);
+ const df=(S.time%DAY)/DAY,sun=-Math.cos(df*Math.PI*2),sunH=Math.max(0,sun),ang=(df-.25)*2*Math.PI,L=Math.min(1.6,.38/Math.max(.24,sunH));
+ SV=[L*(.5-.6*Math.cos(ang)),L*(.5+.6*Math.cos(ang))];SHA=.3*Math.min(1,sunH*3);
+ const objs=[],hw=TW/2+.6,hh=TW/4+.4,wt=Math.floor(S.time*1.5),det=TW>=46,grid=B[tool]||tool==='road';
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const[sx,sy]=P(i,j);if(sx<-TW||sx>W+TW||sy<-TW*2||sy>H+TW)continue;
   const cx=Math.floor(i/CH),cy=Math.floor(j/CH),ch=chunk(cx,cy),n=(j-cy*CH)*CH+(i-cx*CH),k=K(i,j),t=tt.has(k)?tt.get(k):ch.t[n],sh=ch.sh[n],v=ch.v[n];
-  g.fillStyle=t===0?GR[Math.min(15,sh+((v&7)===0?1:0))]:t===1?WA[(sh+((wt+v)>>3))%16]:t===2?SA[sh]:RO[sh];
+  const isR=roads.has(k),tr=occ.has(k)||isR?0:tree(i,j);
+  if(t===0){let gi=sh;if(tr===1||tr===2)gi=Math.max(0,gi-6);g.fillStyle=GR[gi]}
+  else if(t===1){const dep=Math.max(0,Math.min(13,(84-ch.h[n])/2|0));g.fillStyle=WA[Math.max(0,15-dep-(((wt+v)>>4)&1))]}
+  else g.fillStyle=t===2?SA[sh]:RO[sh];
   g.beginPath();g.moveTo(sx,sy-.6);g.lineTo(sx+hw,sy+hh);g.lineTo(sx,sy+TW/2+.6);g.lineTo(sx-hw,sy+hh);g.closePath();g.fill();
-  if(roads.has(k))drawRoad(i,j,[roads.has(K(i+1,j)),roads.has(K(i-1,j)),roads.has(K(i,j+1)),roads.has(K(i,j-1))]);
+  if(det&&!isR){if(t===0){g.fillStyle='rgba(255,255,200,.045)';g.fillRect(sx+((v%5)-2.5)*TW*.08,sy+TW*(.14+(v%3)*.06),TW*.09,TW*.025);g.fillStyle='rgba(10,40,0,.06)';g.fillRect(sx+(((v>>3)%5)-2)*TW*.07,sy+TW*(.24+((v>>2)%3)*.04),TW*.11,TW*.03);
+    if((v&31)===3){g.fillStyle='#e8e070';g.fillRect(sx-TW*.05,sy+TW*.2,2,2);g.fillStyle='#f4f4f4';g.fillRect(sx+TW*.08,sy+TW*.3,2,2)}}
+   else if(t===1&&((wt+v)%23)<2){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(sx-TW*.1,sy+TW*.22,TW*.18,1.5)}}
+  if(grid){g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=1;g.stroke()}
+  if(isR)drawRoad(i,j,[roads.has(K(i+1,j)),roads.has(K(i-1,j)),roads.has(K(i,j+1)),roads.has(K(i,j-1))]);
   else if(t===3)objs.push([i+j+1,()=>drawRocks(i,j,v,rk.has(k)?rk.get(k):30)]);
-  if(!occ.has(k)){const tr=tree(i,j);if(tr)objs.push([i+j+1,()=>drawTree(i,j,tr,v)])}}
+  if(tr)objs.push([i+j+1,()=>drawTree(i,j,tr,v)])}
  // dosah vybrané stavby
  const showR=(b)=>{const d=B[b.t];if(!d.r)return;const[cx,cy]=center(b);g.globalAlpha=.18;for(let j=Math.floor(cy-d.r);j<=cy+d.r;j++)for(let i=Math.floor(cx-d.r);i<=cx+d.r;i++)if((i+.5-cx)**2+(j+.5-cy)**2<=d.r*d.r)rectW(i,j,i+1,j+1,'#fff6a0');g.globalAlpha=1};
  if(sel&&bmap.has(sel))showR(bmap.get(sel));
@@ -307,12 +341,13 @@ function render(){
  objs.sort((a,b)=>a[0]-b[0]);for(const o of objs)o[1]();
  for(const p of smoke){const[sx,sy]=P(p.x+p.t*.2,p.y,p.z+p.t*.7);g.fillStyle=`rgba(235,235,240,${.55*(1-p.t/3)})`;g.beginPath();g.arc(sx,sy,TW*(.06+p.t*.06),0,7);g.fill()}
  for(const p of chips){const[sx,sy]=P(p.x,p.y,.3+p.t);g.fillStyle=`rgba(210,170,110,${1-p.t})`;for(let k=0;k<4;k++)g.fillRect(sx+(k-2)*TW*.05*p.t*3,sy+k*2,3,3)}
- if(hover&&tool!=='look'){const sz=B[tool]?B[tool].sz:1,ok=tool==='bull'||canPlace(tool,hover[0],hover[1])==='';g.globalAlpha=.45;
-  for(let j=0;j<sz;j++)for(let i=0;i<sz;i++)rectW(hover[0]+i,hover[1]+j,hover[0]+i+1,hover[1]+j+1,ok?'#b8ff9a':'#ff6a6a');g.globalAlpha=1}
+ const gh=pend?[pend.x,pend.y]:hover;if(gh&&tool!=='look'){const sz=B[tool]?B[tool].sz:1,ok=tool==='bull'||canPlace(tool,gh[0],gh[1])==='';g.globalAlpha=pend?.6:.45;
+  for(let j=0;j<sz;j++)for(let i=0;i<sz;i++)rectW(gh[0]+i,gh[1]+j,gh[0]+i+1,gh[1]+j+1,ok?'#b8ff9a':'#ff6a6a');g.globalAlpha=1;
+  if(pend&&ok&&B[tool]){g.globalAlpha=.75;DRAW[tool]({id:7,t:tool,x:gh[0],y:gh[1],out:0,st:{},pop:0});g.globalAlpha=1}}
  if(sel&&bmap.has(sel)){const b=bmap.get(sel),s=B[b.t].sz;g.strokeStyle='#ffd84a';g.lineWidth=3;const q=[P(b.x,b.y),P(b.x+s,b.y),P(b.x+s,b.y+s),P(b.x,b.y+s)];g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke()}
  // den a noc
- const df=(S.time%DAY)/DAY,sun=-Math.cos(df*Math.PI*2);dark=Math.max(0,Math.min(.78,(.12-sun)/.55));
- if(dark>0){g.fillStyle=`rgba(10,18,52,${dark*.72})`;g.fillRect(0,0,W,H)}
+ dark=Math.max(0,Math.min(.7,(.12-sun)/.55));
+ if(dark>0){g.fillStyle=`rgba(10,18,52,${dark*.7})`;g.fillRect(0,0,W,H)}
  const dusk=Math.max(0,.35-Math.abs(sun))*1.2;if(dusk>0){g.fillStyle=`rgba(255,120,40,${dusk*.25})`;g.fillRect(0,0,W,H)}
  if(dark>.05){LP=true;g.globalCompositeOperation='lighter';
   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const k=K(i,j);if(roads.has(k)&&((i*7+j*13)&3)===0){const[sx,sy]=P(i+.5,j+.5);g.fillStyle=`rgba(255,200,120,${dark*.22})`;g.beginPath();g.ellipse(sx,sy,TW*.45,TW*.22,0,0,7);g.fill()}}
@@ -394,15 +429,19 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hover=tool!=='l
  if(gest.moved){const a=dx/(TW/2),b=dy/(TW/4);cam.x=gest.cx-(a+b)/2;cam.y=gest.cy-(b-a)/2}});
 function endP(e){const had=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);if(!had||!gest)return;
  if(gest.pinch){if(ptrs.size===0)gest=null;else gest={pinch:1,dead:1};return}
- if(!gest.moved&&!gest.paint&&e.type==='pointerup')tap(e.clientX,e.clientY);gest=null}
+ if(!gest.moved&&!gest.paint&&e.type==='pointerup')tap(e.clientX,e.clientY,e.pointerType==='mouse');gest=null}
 cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
 cv.addEventListener('pointerleave',()=>{hover=null});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();const m=S2W(e.clientX,e.clientY);TW=Math.max(30,Math.min(200,TW*Math.exp(-e.deltaY*.0015)));const n=S2W(e.clientX,e.clientY);cam.x+=m[0]-n[0];cam.y+=m[1]-n[1]},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-function tap(cx,cy){const t=tileAt(cx,cy),id=occ.get(K(t[0],t[1]));
- if(tool==='look'||(id!==undefined&&B[tool])){sel=id===undefined?null:id;showInfo();if(sel)sfx('road');return}
- if(B[tool]){const p=btile(tool,cx,cy);place(tool,p[0],p[1])}}
+function tap(cx,cy,mouse){const t=tileAt(cx,cy),id=occ.get(K(t[0],t[1]));
+ if(tool==='look'||(id!==undefined&&B[tool])){pend=null;sel=id===undefined?null:id;showInfo();if(sel)sfx('road');return}
+ if(B[tool]){const p=btile(tool,cx,cy);if(mouse)place(tool,p[0],p[1]);else{pend={x:p[0],y:p[1]};const e=canPlace(tool,p[0],p[1]);
+  $('cOk').disabled=!!e||!afford(B[tool].cost);$('cMsg').textContent=e||(afford(B[tool].cost)?B[tool].n+': '+costText(B[tool].cost):'Ještě nemáš dost: '+costText(B[tool].cost));sfx('road')}}}
+$('cOk').onclick=()=>{if(pend&&place(tool,pend.x,pend.y))pend=null};$('cNo').onclick=()=>{pend=null};
+function confirmUI(){const el=$('confirm');if(!pend||!B[tool]){el.hidden=true;return}el.hidden=false;const s=B[tool].sz,[sx,sy]=P(pend.x+s/2,pend.y+s);
+ el.style.left=Math.max(8,Math.min(W-el.offsetWidth-8,sx-el.offsetWidth/2))+'px';el.style.top=Math.max(80,Math.min(H-el.offsetHeight-80,sy+14))+'px'}
 addEventListener('keydown',e=>{const st=2/Math.max(.5,TW/64);
  if(e.key==='ArrowUp'){cam.x-=st;cam.y-=st}else if(e.key==='ArrowDown'){cam.x+=st;cam.y+=st}else if(e.key==='ArrowLeft'){cam.x-=st;cam.y+=st}else if(e.key==='ArrowRight'){cam.x+=st;cam.y-=st}
  else if(e.key==='+')zoom(1.25);else if(e.key==='-')zoom(.8);else if(e.key==='Escape'){pick('look');sel=null;showInfo()}});
@@ -418,13 +457,17 @@ function iconCanvas(t,cvs){const ctx=cvs.getContext('2d'),save=[g,W,H,TW,cam.x,c
  else if(t==='bull'){cam.x=.5;cam.y=.7;prism(.2,.25,.6,.45,.3,'#d9a521','#f0bb2c','#ffd24a',.05);prism(.35,.3,.3,.3,.3,'#3a4a55','#4c5c68','#ffd24a',.35);prism(.82,.15,.08,.65,.3,'#6a6a6a','#8a8a8a','#9a9a9a');prism(.2,.15,.6,.1,.08,'#222','#333',null);prism(.2,.68,.6,.1,.08,'#222','#333',null)}
  else{poly([P(0,0),P(sz,0),P(sz,sz),P(0,sz)],GR[8]);DRAW[t](fake)}
  S.time=tm;[g,W,H,TW,cam.x,cam.y,DPR]=save}
-function buildTools(){$('tools').innerHTML=TOOLS.map(t=>`<button class="tb" data-t="${t}"><canvas width="112" height="92"></canvas><span>${B[t]?B[t].n:TN[t]}</span><small>${t==='road'?RCOST+' Kč':t==='look'?'mapa':t==='bull'?'vrátí půlku':costText(B[t].cost)}</small></button>`).join('');
+function buildTools(){$('tools').innerHTML=GROUPS.map(([gn,ts])=>`<div class="tg">${gn}</div>`+ts.map(t=>`<button class="tb" data-t="${t}"><canvas width="112" height="92"></canvas><span>${B[t]?B[t].n:TN[t]}</span><small>${t==='road'?RCOST+' Kč':t==='look'?'mapa':t==='bull'?'vrátí půlku':costText(B[t].cost)}</small></button>`).join('')).join('');
  document.querySelectorAll('.tb').forEach(b=>{iconCanvas(b.dataset.t,b.querySelector('canvas'));b.onclick=()=>{ac();pick(b.dataset.t)}})}
 const TIPS={look:'Jedním prstem posouváš mapu, dvěma prsty přibližuješ. Ťukni na stavbu a uvidíš, co dělá.',road:'Tahej prstem a stav silnice. Mapu posuneš dvěma prsty.',bull:'Ťukni nebo táhni přes věci, které chceš zbourat.'};
-function pick(t){tool=t;hover=null;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.t===t));toast(TIPS[t]||B[t].d+' Ťukni na mapu.')}
+function pick(t){tool=t;hover=null;pend=null;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.t===t));toast(TIPS[t]||B[t].d+' Ťukni na mapu.')}
+function picCanvas(k,c){const save=g;g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);pict(k,c.width/2,c.height/2,c.width*.42);g=save}
+function buildChips(){const items=[['money','Kč','m'],['people','lidí','pop'],...Object.keys(RES).map(r=>[r,RES[r][0].toLowerCase(),r])];
+ $('res').innerHTML=items.map(([k,n,id])=>`<div class="chip${k==='money'?' money':''}" title="${n}"><canvas width="44" height="44"></canvas><b id="c-${id}">0</b><span id="s-${id}">${n}</span></div>`).join('');
+ $('res').querySelectorAll('canvas').forEach((c,i)=>picCanvas(items[i][0],c))}
 function chipsUI(){const p=popu(),jobs=S.b.reduce((n,b)=>n+B[b.t].jobs,0),work=S.b.reduce((n,b)=>n+(b.w||0),0);
- $('res').innerHTML=`<div class="chip money"><b>${Math.floor(S.m).toLocaleString('cs')}</b><span>Kč</span></div><div class="chip"><b>${p}</b><span>lidí · práce ${work}/${jobs}</span></div>`+
-  Object.entries(RES).map(([r,[n,c]])=>`<div class="chip"><em style="background:${c}"></em><b>${Math.floor(S.store[r]||0)}</b><span>${n.toLowerCase()}</span></div>`).join('');
+ $('c-m').textContent=Math.floor(S.m).toLocaleString('cs');$('c-pop').textContent=p;$('s-pop').textContent=`lidí · práce ${work}/${jobs}`;
+ for(const r in RES)$('c-'+r).textContent=Math.floor(S.store[r]||0);
  const df=(S.time%DAY)/DAY,h=Math.floor(df*24),mi=Math.floor(df*24*60%60/10)*10;$('clock').textContent=`Den ${Math.floor(S.time/DAY)+1} · ${h}:${String(mi).padStart(2,'0')}`;
  document.querySelectorAll('.tb').forEach(b=>{const d=B[b.dataset.t];b.classList.toggle('poor',!!d&&!afford(d.cost))})}
 function questUI(){const q=Q[S.q];if(!q){$('qt').textContent='Všechny úkoly hotové! Brzy přijedou vlaky.';$('qb').style.width='100%';return}
@@ -497,11 +540,24 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeCard()});
 function size(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
 addEventListener('resize',size);
 
+/* ---------------- malá mapa ---------------- */
+const mini=$('mini'),mg=mini.getContext('2d'),MS=2;let miniT=0;
+const MC={g:[92,134,60],f:[46,92,40],w:[52,108,166],s:[214,196,140],r:[140,138,130],road:[60,62,68],b:[255,214,74],hq:[230,70,60]};
+function miniW(px,py){const a=(px-mini.width/2)/(MS/2),b=(py-mini.height/2)/(MS/4);return[cam.x+(a+b)/2,cam.y+(b-a)/2]}
+function drawMini(){const w=mini.width,h=mini.height,img=mg.createImageData(w,h),d=img.data;
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){const[fx,fy]=miniW(px+.5,py+.5),x=Math.floor(fx),y=Math.floor(fy),k=K(x,y);let c;
+  const id=occ.get(k);if(id!==undefined)c=bmap.get(id).t==='hq'?MC.hq:MC.b;else if(roads.has(k))c=MC.road;else{const t=terr(x,y);c=t===1?MC.w:t===2?MC.s:t===3?MC.r:(tree(x,y)?MC.f:MC.g)}
+  const o=(py*w+px)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}
+ mg.putImageData(img,0,0);
+ const toM=(wx,wy)=>[mini.width/2+(wx-wy-(cam.x-cam.y))*MS/2,mini.height/2+(wx+wy-(cam.x+cam.y))*MS/4];
+ const q=[S2W(0,0),S2W(W,0),S2W(W,H),S2W(0,H)].map(p=>toM(p[0],p[1]));mg.strokeStyle='#fff';mg.lineWidth=2;mg.beginPath();q.forEach((p,i)=>i?mg.lineTo(p[0],p[1]):mg.moveTo(p[0],p[1]));mg.closePath();mg.stroke()}
+mini.addEventListener('pointerdown',e=>{e.preventDefault();const r=mini.getBoundingClientRect(),[x,y]=miniW((e.clientX-r.left)/r.width*mini.width,(e.clientY-r.top)/r.height*mini.height);cam.x=x;cam.y=y;miniT=9});
+
 /* ---------------- start ---------------- */
 if(!load())freshWorld();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-size();buildTools();pick('look');drawPortrait($('oliC'));speedUI();sndUI();chipsUI();questUI();
+size();buildChips();buildTools();drawMini();pick('look');drawPortrait($('oliC'));speedUI();sndUI();chipsUI();questUI();
 if(!S.intro){S.intro=1;intro()}
 let last=-1,uiT=0,saveT=0;
 function frame(t){const rdt=last<0?0:Math.min(.1,(t-last)/1000);last=t;const dt=rdt*S.speed;
@@ -510,7 +566,7 @@ function frame(t){const rdt=last<0?0:Math.min(.1,(t-last)/1000);last=t;const dt=
  uiT+=rdt;if(uiT>.4){uiT=0;chipsUI();questUI();if(sel)showInfo()}
  saveT+=rdt;if(saveT>5){saveT=0;save()}
  if(toastT>0){toastT-=rdt;if(toastT<=0)$('toast').style.opacity=0}
- render();music();requestAnimationFrame(frame)}
+ render();confirmUI();miniT+=rdt;if(miniT>1.2){miniT=0;drawMini()}music();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 window.__olicek={get S(){return S},sim,place,save,render};

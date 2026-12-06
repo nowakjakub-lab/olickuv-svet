@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .quest i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}.quest u{display:block;height:100%;width:0;background:var(--gold)}
 .res{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .chip{display:flex;align-items:center;gap:5px;padding:0 4px;white-space:nowrap}
-.chip em{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip canvas{width:22px;height:22px}
 .chip b{font-size:18px;font-weight:800}.chip span{font-size:13px;color:var(--soft)}
 .chip.money b{color:var(--gold)}
 .clock{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px 12px;display:flex;align-items:center;font-size:15px;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -44,6 +44,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tb small{font-size:12px;color:var(--soft);line-height:1.15;text-align:center;padding:0 2px}
 .tb.on{background:var(--gold);color:#1b2530;border-color:var(--gold)}.tb.on small{color:#3b4651}
 .tb.poor{opacity:.55}
+.tg{font-size:12px;color:var(--soft);text-align:center;margin:6px 0 -2px;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.confirm{position:fixed;z-index:3;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:stretch;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);max-width:300px}
+.confirm[hidden]{display:none}
+.confirm p{margin:0 4px;font-size:14px;color:var(--soft);text-align:center}
+.confirm div{display:flex;gap:6px}
+.confirm button{flex:1;min-height:48px;border:0;border-radius:12px;padding:0 16px;font-weight:800;font-size:17px;background:rgba(255,255,255,.14)}
+.confirm #cOk{background:#3fa34d}.confirm #cOk:disabled{background:#555;color:#999}
+#mini{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 74px);width:200px;height:140px;border-radius:16px;border:2px solid rgba(255,255,255,.3);box-shadow:0 6px 16px rgba(0,0,0,.35);touch-action:none;background:#244e78}
 .ctl{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
 .ctl button{min-width:52px;min-height:52px;border:1px solid var(--line);background:var(--glass);border-radius:16px;padding:0 12px;font-size:17px;font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .ctl button.off{color:var(--soft);text-decoration:line-through}
@@ -68,7 +76,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .card button{min-height:48px;border:0;border-radius:14px;padding:0 20px;background:var(--gold);color:#1b2530;font-weight:800;font-size:18px}
 .card button.sec{background:rgba(255,255,255,.12);color:#fff}
 .card textarea{width:100%;height:110px;border-radius:12px;border:1px solid var(--line);background:#0e1a26;color:#cfe;font:13px/1.3 ui-monospace,monospace;padding:8px;user-select:text;-webkit-user-select:text}
-@media(max-width:700px){.card{grid-template-columns:1fr}.card canvas{width:96px;height:96px}.tools{width:84px}.res .chip span{display:none}}
+@media(max-width:700px){#mini{width:140px;height:98px}.card{grid-template-columns:1fr}.card canvas{width:96px;height:96px}.tools{width:84px}.res .chip span{display:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <canvas id="cv" aria-label="Mapa světa"></canvas>
@@ -88,6 +96,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <button id="mus">Hudba</button>
   <button id="menu">Záloha</button>
 </div>
+<canvas id="mini" width="200" height="140" aria-label="Malá mapa"></canvas>
+<div id="confirm" class="confirm" hidden><p id="cMsg"></p><div><button id="cOk">Postavit</button><button id="cNo">Zrušit</button></div></div>
 <div id="info" class="info" hidden></div>
 <div id="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="card"></div></div>
