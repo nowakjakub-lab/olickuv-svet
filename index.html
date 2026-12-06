@@ -5,246 +5,91 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Olíčkův svět">
-<meta name="theme-color" content="#2d7fd3">
+<meta name="theme-color" content="#16232f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
 <title>Olíčkův svět</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: veselé a hravé, pro malého stavitele
-   IDEA: stavebnicová deska s městem na stole
-   PICTURE: celá obrazovka je mapa města s jezdícími autíčky
-   COLOUR and TYPE: modré nebe kolem, zelená tráva, oranžové náklaďáky; Baloo 2
-   LAYOUT: nahoře peníze a úkol, vlevo velká tlačítka, zbytek mapa */
-:root{color-scheme:light dark;--bg:light-dark(#2d7fd3,#0d1f36);--ink:#fff;--panel:light-dark(#ffffff,#1b3150);--pink:light-dark(#18263b,#e8f1ff);--acc:#ff7a3d;--gold:#ffc93c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: dobrodružné a laskavé, svět strážce Olivera
+   IDEA: stolní model krajiny viděný šikmo shora jako u starých dopravních her
+   PICTURE: celá obrazovka je živá mapa, ovládání plave na skle nad ní
+   COLOUR and TYPE: zemité zelené a modré barvy krajiny, tmavé sklo panelů, zlatý akcent; Baloo 2
+   LAYOUT: nahoře Oliver, úkol a suroviny, vlevo stavby, vpravo dole zoom a čas */
+:root{color-scheme:dark;--glass:rgba(18,30,42,.84);--line:rgba(255,255,255,.12);--ink:#f3f7fb;--soft:#b9c7d4;--gold:#ffc93c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.top{display:flex;align-items:center;gap:12px;padding:8px 14px;flex-wrap:wrap}
-h1{font-size:28px;line-height:1;margin:0 8px 0 0;font-weight:800;white-space:nowrap}
-.st{background:rgba(0,0,0,.18);border-radius:14px;padding:4px 12px;display:flex;gap:6px;align-items:baseline;white-space:nowrap}
-.st b{font-size:22px;font-weight:800}.st span{font-size:14px;opacity:.85}
-#money{color:var(--gold)}
-.goal{flex:1 1 260px;background:var(--panel);color:var(--pink);border-radius:14px;padding:4px 12px;display:flex;gap:10px;align-items:center}
-.goal p{margin:0;flex:1;font-size:16px}
-.goal i{display:block;height:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden;margin-top:2px}
-.goal i u{display:block;height:100%;background:var(--acc);width:0}
-.goal small{font-size:13px;opacity:.75;white-space:nowrap}
-.btn{font:inherit;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:rgba(0,0,0,.2);color:#fff;cursor:pointer}
-.btn.on{background:var(--gold);color:#18263b}
-.main{flex:1;display:flex;gap:10px;padding:0 14px 12px;min-height:0}
-.tools{display:flex;flex-direction:column;gap:8px;overflow-y:auto}
-.tb{font:inherit;border:0;background:var(--panel);color:var(--pink);border-radius:16px;width:96px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:0;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.2);flex:none}
-.tb canvas{width:48px;height:48px}
-.tb span{font-size:16px;font-weight:800;line-height:1.1}.tb small{font-size:13px;opacity:.7}
-.tb.on{background:var(--gold);color:#18263b;transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-.tb:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.map{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
-#cv{border-radius:16px;box-shadow:0 8px 0 rgba(0,0,0,.25);touch-action:none;display:block}
-#msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(24,38,59,.88);color:#fff;padding:8px 16px;border-radius:14px;font-size:17px;max-width:90%;text-align:center;pointer-events:none;transition:opacity .3s}
-.side{display:flex;flex-direction:column;gap:8px}
-@media(max-width:700px),(orientation:portrait){.main{flex-direction:column-reverse}.tools{flex-direction:row;overflow-x:auto;overflow-y:hidden}.tb{width:84px}h1{font-size:22px}}
-@media(prefers-reduced-motion:reduce){#msg{transition:none}}
+html,body{height:100%;margin:0;overflow:hidden;background:#2c5a8a;color:var(--ink);font:600 16px/1.3 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100vw;height:100dvh;touch-action:none;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{position:fixed;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:8px;align-items:stretch;pointer-events:none;flex-wrap:wrap}
+.top>*{pointer-events:auto}
+.oli{border:0;padding:0;width:64px;height:64px;border-radius:50%;background:#2b6e4a;box-shadow:0 0 0 3px var(--gold),0 6px 14px rgba(0,0,0,.35);flex:none}
+.oli canvas{width:64px;height:64px;border-radius:50%;display:block}
+.quest{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px 14px;flex:1 1 240px;max-width:430px;display:flex;flex-direction:column;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-align:left;cursor:pointer}
+.quest small{color:var(--gold);font-size:13px}
+.quest b{font-size:16px;font-weight:700;line-height:1.2}
+.quest i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}.quest u{display:block;height:100%;width:0;background:var(--gold)}
+.res{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.chip{display:flex;align-items:center;gap:5px;padding:0 4px;white-space:nowrap}
+.chip em{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip b{font-size:18px;font-weight:800}.chip span{font-size:13px;color:var(--soft)}
+.chip.money b{color:var(--gold)}
+.clock{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:6px 12px;display:flex;align-items:center;font-size:15px;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tools{position:fixed;left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 88px);bottom:calc(env(safe-area-inset-bottom) + 10px);width:96px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding:2px;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tb{border:1px solid var(--line);background:var(--glass);border-radius:16px;padding:4px 2px 6px;display:flex;flex-direction:column;align-items:center;flex:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tb canvas{width:56px;height:46px}
+.tb span{font-size:15px;font-weight:800;line-height:1.1}
+.tb small{font-size:12px;color:var(--soft);line-height:1.15;text-align:center;padding:0 2px}
+.tb.on{background:var(--gold);color:#1b2530;border-color:var(--gold)}.tb.on small{color:#3b4651}
+.tb.poor{opacity:.55}
+.ctl{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+.ctl button{min-width:52px;min-height:52px;border:1px solid var(--line);background:var(--glass);border-radius:16px;padding:0 12px;font-size:17px;font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ctl button.off{color:var(--soft);text-decoration:line-through}
+.ctl .big{font-size:26px;line-height:1}
+.info{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 74px);width:min(440px,calc(100vw - 140px));background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.info h3{margin:0;font-size:22px;line-height:1.1}
+.info p{margin:4px 0;color:var(--soft);font-size:15px}
+.info .row{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}
+.info .warn{color:#ffb4a8;font-weight:700}
+.info .ok{color:#b6f0a2}
+.info .btns{display:flex;gap:8px;margin-top:8px}
+.info .btns button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:rgba(255,255,255,.12)}
+.info .btns .danger{background:#b23a3a}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);background:rgba(18,30,42,.92);border:1px solid var(--line);padding:8px 18px;border-radius:14px;font-size:17px;max-width:80vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+.modal{position:fixed;inset:0;background:rgba(5,12,20,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.modal[hidden]{display:none}
+.card{background:#17283a;border:1px solid var(--line);border-radius:22px;padding:22px;max-width:620px;width:100%;display:grid;grid-template-columns:140px 1fr;gap:18px;align-items:start;box-shadow:0 20px 60px rgba(0,0,0,.5);max-height:90dvh;overflow:auto}
+.card canvas{width:140px;height:140px;border-radius:50%;box-shadow:0 0 0 4px var(--gold)}
+.card h2{margin:0 0 6px;font-size:30px;line-height:1.05}
+.card p{margin:0 0 10px;font-size:17px;line-height:1.45;color:#dbe5ee;font-weight:500}
+.card .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.card button{min-height:48px;border:0;border-radius:14px;padding:0 20px;background:var(--gold);color:#1b2530;font-weight:800;font-size:18px}
+.card button.sec{background:rgba(255,255,255,.12);color:#fff}
+.card textarea{width:100%;height:110px;border-radius:12px;border:1px solid var(--line);background:#0e1a26;color:#cfe;font:13px/1.3 ui-monospace,monospace;padding:8px;user-select:text;-webkit-user-select:text}
+@media(max-width:700px){.card{grid-template-columns:1fr}.card canvas{width:96px;height:96px}.tools{width:84px}.res .chip span{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
+<canvas id="cv" aria-label="Mapa světa"></canvas>
 <header class="top">
-  <h1>Olíčkův svět</h1>
-  <div class="st"><b id="money">1500</b><span>Kč</span></div>
-  <div class="st"><b id="pop">0</b><span>obyvatel</span></div>
-  <div class="st"><b id="crates">0</b><span>beden</span></div>
-  <div class="goal"><p><span id="gtext">Úkol</span><i><u id="gbar"></u></i></p><small id="greward"></small></div>
-  <button class="btn" id="pause">Pauza</button>
-  <button class="btn" id="fast">Rychle</button>
-  <button class="btn" id="reset">Nová hra</button>
+  <button class="oli" id="oli" aria-label="Oliver"><canvas id="oliC" width="128" height="128"></canvas></button>
+  <button class="quest" id="quest"><small>Oliver prosí</small><b id="qt">…</b><i><u id="qb"></u></i></button>
+  <div class="res" id="res"></div>
+  <div class="clock" id="clock">Den 1</div>
 </header>
-<div class="main">
-  <nav class="tools" id="tools" aria-label="Stavění"></nav>
-  <div class="map" id="map"><canvas id="cv"></canvas><div id="msg"></div></div>
+<nav class="tools" id="tools" aria-label="Stavby"></nav>
+<div class="ctl">
+  <button id="speed">1×</button>
+  <button id="zout" class="big" aria-label="Oddálit">−</button>
+  <button id="zin" class="big" aria-label="Přiblížit">+</button>
+  <button id="home">Věž</button>
+  <button id="snd">Zvuk</button>
+  <button id="mus">Hudba</button>
+  <button id="menu">Záloha</button>
 </div>
-<script>
-{
-const COLS=30,ROWS=20,N=COLS*ROWS,KEY='olicek-svet-v1';
-const TOOLS=[
- {id:'road',name:'Silnice',cost:10,tip:'Tahej prstem a stav silnice.'},
- {id:'house',name:'Dům',cost:100,tip:'V domě bydlí lidé. Platí daně a chodí do práce.'},
- {id:'factory',name:'Továrna',cost:400,tip:'Továrna vyrábí bedny. Potřebuje dům na stejné silnici.'},
- {id:'shop',name:'Obchod',cost:250,tip:'Náklaďáky vozí do obchodu bedny a lidé si je kupují.'},
- {id:'tree',name:'Strom',cost:5,tip:'Stromy dělají město hezčí.'},
- {id:'bull',name:'Bourat',cost:0,tip:'Ťukni na věc a zbouráš ji. Vrátí se půlka peněz.'}];
-const COST={};TOOLS.forEach(t=>COST[t.id]=t.cost);
-const BLD=new Set(['house','factory','shop']);
-const GOALS=[
- ['Postav 3 domy',()=>cnt('house'),3,200],
- ['Postav továrnu',()=>cnt('factory'),1,200],
- ['Postav obchod',()=>cnt('shop'),1,200],
- ['Dovez 5 beden do obchodu',()=>S.delivered,5,300],
- ['Lidé si koupí 10 beden',()=>S.sold,10,300],
- ['Měj 10 domů',()=>cnt('house'),10,500],
- ['Vydělej celkem 5000 Kč',()=>S.earned,5000,800],
- ['Měj 3 továrny a 3 obchody',()=>Math.min(cnt('factory'),cnt('shop')),3,1000],
- ['Dovez 100 beden',()=>S.delivered,100,2000],
- ['Měj 30 domů',()=>cnt('house'),30,3000]];
-const CARS=['#e63946','#3a86ff','#2a9d8f','#ffbe0b','#8ac926','#ff70a6','#ffffff'];
-const BODY=['#fff3d6','#ffd9d0','#d9f0ff','#e6ffd9'],ROOF=['#e4572e','#2a9d8f','#f4a261','#3d5a80'];
-const cv=document.getElementById('cv'),$=id=>document.getElementById(id);let g=cv.getContext('2d');
-let S,veh=[],flo=[],smoke=[],tool='road',speed=1,hover=-1,down=false,lastT=-1,ts=20,dpr=1,msgT=0;
-const rnd=Math.random;
-const cnt=t=>S.grid.reduce((n,c)=>n+(c.t===t),0);
-function setT(i,t){const c=S.grid[i];c.t=t;c.st=0;c.inc=0;c.tm=1+rnd()*3;c.ct=5+rnd()*8;c.busy=0;c.ft=0}
-function newGame(){
- S={money:1500,earned:0,delivered:0,sold:0,g:0,grid:[]};
- for(let i=0;i<N;i++){S.grid.push({v:rnd()*12|0});setT(i,'grass')}
- const px=5+(rnd()*20|0),py=rnd()<.5?4:15;
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(((x-px)/3.4)**2+((y-py)/2.3)**2<1)S.grid[y*COLS+x].t='water';
- for(let k=0;k<60;k++){const i=rnd()*N|0;const y=i/COLS|0;if(S.grid[i].t==='grass'&&Math.abs(y-10)>1)S.grid[i].t='tree'}
- for(let x=3;x<16;x++)setT(10*COLS+x,'road');
- setT(9*COLS+5,'house');
- veh=[];recompute();
-}
-const nb=i=>{const x=i%COLS,r=[];if(x<COLS-1)r.push(i+1);if(x>0)r.push(i-1);if(i+COLS<N)r.push(i+COLS);if(i-COLS>=0)r.push(i-COLS);return r};
-function find(from,pred){
- const prev=new Int32Array(N).fill(-2),q=[];
- for(const n of nb(from))if(S.grid[n].t==='road'){prev[n]=-1;q.push(n)}
- for(let h=0;h<q.length;h++){const r=q[h];
-  for(const n of nb(r)){const c=S.grid[n];
-   if(c.t==='road'){if(prev[n]===-2){prev[n]=r;q.push(n)}}
-   else if(n!==from&&BLD.has(c.t)&&pred(c)){const p=[n];let k=r;while(k!==-1){p.push(k);k=prev[k]}p.push(from);return p.reverse()}}}
- return null}
-function recompute(){
- S.grid.forEach((c,i)=>{if(!BLD.has(c.t))return;c.rd=nb(i).some(n=>S.grid[n].t==='road');
-  if(c.t==='factory')c.w=c.rd&&!!find(i,s=>s.t==='house')});
- for(const v of veh){
-  const h=S.grid[v.home],tg=S.grid[v.tgt];
-  const ok=h.t===v.ht&&tg.t==='shop'&&v.p.slice(1,-1).every(j=>S.grid[j].t==='road');
-  if(ok)continue;v.dead=1;
-  if(h.t===v.ht)h.busy=0;
-  if(v.k==='truck'&&!v.back){if(tg.t==='shop')tg.inc=Math.max(0,tg.inc-v.cargo);if(h.t==='factory')h.st=Math.min(4,h.st+v.cargo)}}
- veh=veh.filter(v=>!v.dead)}
-function earn(n,i,col){S.money+=n;S.earned+=n;flo.push({x:i%COLS+.5,y:(i/COLS|0)+.2,t:0,s:'+'+n,c:col||'#ffd23f'})}
-function say(t){$('msg').textContent=t;$('msg').style.opacity=1;msgT=4}
-function step(dt){
- S.grid.forEach((c,i)=>{
-  if(c.t==='house'&&c.rd){
-   c.tm-=dt;if(c.tm<=0){c.tm=10;earn(5,i,'#b8f27c')}
-   c.ct-=dt;if(c.ct<=0){c.ct=8+rnd()*12;if(!c.busy){const p=find(i,s=>s.t==='shop'&&s.st>0);if(p){c.busy=1;veh.push({k:'car',p,pos:0,home:i,ht:'house',tgt:p.at(-1),col:CARS[rnd()*CARS.length|0]})}}}}
-  if(c.t==='factory'){
-   if(c.w){c.tm-=dt;if(c.tm<=0){c.tm=5;if(c.st<4)c.st++}if(rnd()<dt*3)smoke.push({x:i%COLS+.74,y:(i/COLS|0)+.12,t:0})}
-   c.ft-=dt;if(c.st>0&&!c.busy&&c.ft<=0){c.ft=1;const p=find(i,s=>s.t==='shop'&&s.st+s.inc<8);
-    if(p){const n=Math.min(2,c.st),tg=p.at(-1);c.st-=n;c.busy=1;S.grid[tg].inc+=n;veh.push({k:'truck',p,pos:0,home:i,ht:'factory',tgt:tg,cargo:n})}}}});
- for(const v of veh){v.pos+=dt*(v.k==='truck'?2.2:2.8);if(v.pos>=v.p.length-1)arrive(v)}
- veh=veh.filter(v=>!v.dead);
- smoke.forEach(p=>{p.t+=dt;p.y-=dt*.5;p.x+=dt*.15});smoke=smoke.filter(p=>p.t<2);
- flo.forEach(f=>{f.t+=dt;f.y-=dt*.6});flo=flo.filter(f=>f.t<1.4);
-}
-function arrive(v){
- if(!v.back){const s=S.grid[v.tgt];
-  if(v.k==='truck'){s.inc=Math.max(0,s.inc-v.cargo);s.st+=v.cargo;S.delivered+=v.cargo;earn(v.cargo*20+2*v.p.length,v.tgt);v.cargo=0}
-  else if(s.st>0){s.st--;S.sold++;earn(25,v.tgt)}
-  v.p=v.p.slice().reverse();v.pos=0;v.back=true}
- else{S.grid[v.home].busy=0;v.dead=1}}
-function checkGoal(){
- const G=GOALS[S.g];if(!G){$('gtext').textContent='Všechny úkoly splněné! Jsi skvělý stavitel.';$('gbar').style.width='100%';$('greward').textContent='';return}
- const have=Math.min(G[1](),G[2]);$('gtext').textContent=`${G[0]} (${Math.floor(have)} z ${G[2]})`;
- $('gbar').style.width=(have/G[2]*100)+'%';$('greward').textContent='odměna '+G[3]+' Kč';
- if(have>=G[2]){S.money+=G[3];S.earned+=G[3];S.g++;say('Úkol splněn! Dostáváš '+G[3]+' Kč.');for(let k=0;k<12;k++)flo.push({x:rnd()*COLS,y:ROWS*(.3+rnd()*.5),t:-rnd()*.6,s:'★',c:CARS[k%6]})}}
-// ---------- kreslení ----------
-function rr(x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()}
-function ground(c,X,Y,s,v){g.fillStyle=c==='water'?'#4aa3df':['#8cc84b','#89c548','#8fcb4f'][v%3];g.fillRect(X,Y,s+.5,s+.5);
- if(c==='water'){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(X+s*(.15+(v%4)*.12),Y+s*(.3+(v%3)*.2),s*.3,s*.05)}
- else if(v%5===0){g.fillStyle='#6fae38';g.fillRect(X+s*.3,Y+s*.6,s*.06,s*.12);g.fillRect(X+s*.38,Y+s*.56,s*.06,s*.16)}}
-function road(X,Y,s,a){const p=.22*s,w=.56*s,d=.06*s;g.fillStyle='#5b6372';g.fillRect(X+p,Y+p,w,w);
- if(a[0])g.fillRect(X+p,Y+p,s-p+.5,w);if(a[1])g.fillRect(X,Y+p,s-p,w);if(a[2])g.fillRect(X+p,Y+p,w,s-p+.5);if(a[3])g.fillRect(X+p,Y,w,s-p);
- g.fillStyle='#f4efd2';if(a[0])g.fillRect(X+.62*s,Y+.5*s-d/2,.22*s,d);if(a[1])g.fillRect(X+.16*s,Y+.5*s-d/2,.22*s,d);
- if(a[2])g.fillRect(X+.5*s-d/2,Y+.62*s,d,.22*s);if(a[3])g.fillRect(X+.5*s-d/2,Y+.16*s,d,.22*s)}
-function shadow(X,Y,s,x,y,w,h){g.fillStyle='rgba(0,40,0,.22)';g.fillRect(X+(x+.05)*s,Y+(y+.06)*s,w*s,h*s)}
-function house(X,Y,s,v){shadow(X,Y,s,.2,.45,.6,.42);g.fillStyle=BODY[v%4];g.fillRect(X+.2*s,Y+.45*s,.6*s,.42*s);
- g.fillStyle=ROOF[(v>>2)%4];g.beginPath();g.moveTo(X+.12*s,Y+.48*s);g.lineTo(X+.5*s,Y+.13*s);g.lineTo(X+.88*s,Y+.48*s);g.fill();
- g.fillStyle='#7a4b2a';g.fillRect(X+.44*s,Y+.64*s,.13*s,.23*s);g.fillStyle='#9fd8ff';g.fillRect(X+.26*s,Y+.56*s,.12*s,.11*s);g.fillRect(X+.63*s,Y+.56*s,.12*s,.11*s)}
-function factory(X,Y,s,st){shadow(X,Y,s,.1,.4,.8,.5);g.fillStyle='#9c5b44';g.fillRect(X+.66*s,Y+.1*s,.13*s,.35*s);g.fillStyle='#fff';g.fillRect(X+.66*s,Y+.16*s,.13*s,.04*s);
- g.fillStyle='#c7c9d1';g.fillRect(X+.1*s,Y+.42*s,.8*s,.48*s);g.fillStyle='#7f8aa3';
- for(let k=0;k<3;k++){const x=X+(.1+k*.2667)*s;g.beginPath();g.moveTo(x,Y+.42*s);g.lineTo(x,Y+.26*s);g.lineTo(x+.2667*s,Y+.42*s);g.fill()}
- g.fillStyle='#4a4e69';g.fillRect(X+.16*s,Y+.6*s,.22*s,.3*s);g.fillStyle='#ffe29a';g.fillRect(X+.46*s,Y+.5*s,.38*s,.09*s);
- for(let k=0;k<st;k++){g.fillStyle='#c68642';g.fillRect(X+(.44+k*.11)*s,Y+.72*s,.09*s,.09*s);g.fillStyle='#8a5a2b';g.fillRect(X+(.44+k*.11)*s,Y+.755*s,.09*s,.02*s)}}
-function shop(X,Y,s,st){shadow(X,Y,s,.12,.36,.76,.52);g.fillStyle='#fffaf0';g.fillRect(X+.12*s,Y+.36*s,.76*s,.52*s);
- for(let k=0;k<6;k++){g.fillStyle=k%2?'#fff':'#e63946';g.fillRect(X+(.1+k*.1333)*s,Y+.32*s,.1333*s+.5,.14*s)}
- g.fillStyle='#a8dadc';g.fillRect(X+.18*s,Y+.52*s,.38*s,.24*s);g.fillStyle='#2a9d8f';g.fillRect(X+.62*s,Y+.52*s,.18*s,.36*s);
- g.fillStyle='#ffc93c';rr(X+.24*s,Y+.08*s,.52*s,.22*s,.05*s);g.fillStyle='#18263b';g.font=`800 ${.2*s}px "Baloo 2",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(st,X+.5*s,Y+.2*s)}
-function tree(X,Y,s){g.fillStyle='rgba(0,40,0,.22)';g.beginPath();g.ellipse(X+.55*s,Y+.82*s,.26*s,.09*s,0,0,7);g.fill();
- g.fillStyle='#8d5524';g.fillRect(X+.45*s,Y+.5*s,.1*s,.32*s);g.fillStyle='#3f8f3a';g.beginPath();g.arc(X+.5*s,Y+.42*s,.28*s,0,7);g.fill();
- g.fillStyle='#5fb04f';g.beginPath();g.arc(X+.42*s,Y+.34*s,.12*s,0,7);g.fill()}
-function bubble(X,Y,s,t,col){g.fillStyle='#fff';g.strokeStyle=col;g.lineWidth=s*.05;g.beginPath();g.arc(X+.84*s,Y+.18*s,.17*s,0,7);g.fill();g.stroke();
- g.fillStyle=col;g.font=`800 ${.24*s}px "Baloo 2",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,X+.84*s,Y+.2*s)}
-const isR=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS&&S.grid[y*COLS+x].t==='road';
-function cell(i){const c=S.grid[i],x=i%COLS,y=i/COLS|0,s=ts,X=x*s,Y=y*s;ground(c.t,X,Y,s,c.v);
- if(c.t==='road')road(X,Y,s,[isR(x+1,y),isR(x-1,y),isR(x,y+1),isR(x,y-1)]);
- else if(c.t==='house')house(X,Y,s,c.v);else if(c.t==='factory')factory(X,Y,s,c.st);else if(c.t==='shop')shop(X,Y,s,c.st);else if(c.t==='tree')tree(X,Y,s);
- if(BLD.has(c.t)){if(!c.rd)bubble(X,Y,s,'!','#e63946');else if(c.t==='factory'&&!c.w)bubble(X,Y,s,'z','#3a86ff')}}
-function vpos(v){const i=Math.min(v.p.length-2,Math.floor(v.pos)),f=Math.min(1,v.pos-i),a=v.p[i],b=v.p[i+1];
- const ax=a%COLS+.5,ay=(a/COLS|0)+.5,dx=b%COLS+.5-ax,dy=(b/COLS|0)+.5-ay;return{x:ax+dx*f-dy*.17,y:ay+dy*f+dx*.17,a:Math.atan2(dy,dx)}}
-function vehicle(v){const{x,y,a}=vpos(v),s=ts;g.save();g.translate(x*s,y*s);g.rotate(a);
- if(v.k==='truck'){const L=.5*s,W=.26*s;g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-L/2+2,-W/2+2,L,W);g.fillStyle=v.cargo?'#c68642':'#9aa3ad';rr(-L/2,-W/2,L*.66,W,2);
-  g.fillStyle='#ff7a3d';rr(L*.18,-W/2,L*.32,W,3);g.fillStyle='#cfe8ff';g.fillRect(L*.38,-W/2+W*.15,L*.08,W*.7)}
- else{const L=.36*s,W=.21*s;g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-L/2+2,-W/2+2,L,W);g.fillStyle=v.col;rr(-L/2,-W/2,L,W,W*.35);
-  g.fillStyle='#cfe8ff';g.fillRect(L*.08,-W/2+W*.15,L*.16,W*.7);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(-L*.3,-W/2+W*.15,L*.12,W*.7)}
- g.restore()}
-function canPlace(i){const c=S.grid[i];if(tool==='bull')return c.t!=='grass'&&c.t!=='water';if(tool==='tree')return c.t==='grass';
- return(c.t==='grass'||c.t==='tree')&&S.money>=COST[tool]}
-function draw(){g.setTransform(dpr,0,0,dpr,0,0);for(let i=0;i<N;i++)cell(i);
- veh.forEach(vehicle);
- smoke.forEach(p=>{g.fillStyle=`rgba(240,240,245,${.7*(1-p.t/2)})`;g.beginPath();g.arc(p.x*ts,p.y*ts,ts*(.08+p.t*.08),0,7);g.fill()});
- if(hover>=0&&!down){const x=hover%COLS,y=hover/COLS|0;g.fillStyle=canPlace(hover)?'rgba(255,255,255,.3)':'rgba(230,57,70,.35)';g.fillRect(x*ts,y*ts,ts,ts)}
- g.textAlign='center';g.textBaseline='middle';g.font=`800 ${ts*.55}px "Baloo 2",sans-serif`;g.lineWidth=ts*.12;g.strokeStyle='#18263b';
- flo.forEach(f=>{if(f.t<0)return;g.globalAlpha=Math.max(0,1-f.t/1.4);g.strokeText(f.s,f.x*ts,f.y*ts);g.fillStyle=f.c;g.fillText(f.s,f.x*ts,f.y*ts)});g.globalAlpha=1}
-// ---------- ovládání ----------
-function tileAt(e){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*COLS),y=Math.floor((e.clientY-r.top)/r.height*ROWS);
- return x>=0&&y>=0&&x<COLS&&y<ROWS?y*COLS+x:-1}
-function act(i){if(i<0)return;const c=S.grid[i];
- if(tool==='bull'){if(c.t==='grass')return;if(c.t==='water'){say('Rybník zbourat nejde.');return}
-  const back=Math.floor((COST[c.t]||0)/2);setT(i,'grass');if(back){S.money+=back;flo.push({x:i%COLS+.5,y:(i/COLS|0)+.3,t:0,s:'+'+back,c:'#fff'})}recompute();return}
- if(c.t===tool)return;
- if(c.t==='water'){say('Do rybníka se stavět nedá.');return}
- if(tool==='tree'&&c.t!=='grass')return;
- if(c.t!=='grass'&&c.t!=='tree'){say('Tady už něco stojí. Nejdřív to zbourej.');return}
- if(S.money<COST[tool]){say('Na to nemáš dost peněz. Chvilku počkej, město vydělává.');return}
- S.money-=COST[tool];setT(i,tool);recompute();
- if(BLD.has(tool)&&!c.rd)say('Hotovo! Teď k tomu postav silnici.');
- else if(tool==='factory'&&!c.w)say('Továrna potřebuje dělníky: spoj ji silnicí s domem.')}
-let lastTile=-1;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}lastTile=tileAt(e);act(lastTile)});
-cv.addEventListener('pointermove',e=>{hover=e.pointerType==='mouse'?tileAt(e):-1;if(!down||!['road','bull','tree'].includes(tool))return;const t=tileAt(e);if(t!==lastTile){lastTile=t;act(t)}});
-const up=()=>{down=false;lastTile=-1};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{hover=-1});
-document.addEventListener('gesturestart',e=>e.preventDefault());
-$('tools').innerHTML=TOOLS.map(t=>`<button class="tb" id="t-${t.id}" data-t="${t.id}"><canvas width="96" height="96"></canvas><span>${t.name}</span><small>${t.cost?t.cost+' Kč':'zdarma'}</small></button>`).join('');
-function pick(id){tool=id;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.t===id));say(TOOLS.find(t=>t.id===id).tip)}
-document.querySelectorAll('.tb').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.t)));
-addEventListener('keydown',e=>{const k=+e.key;if(k>=1&&k<=TOOLS.length)pick(TOOLS[k-1].id)});
-$('pause').onclick=()=>{speed=speed?0:1;$('pause').classList.toggle('on',!speed);$('fast').classList.remove('on');$('pause').textContent=speed?'Pauza':'Hrát'};
-$('fast').onclick=()=>{speed=speed===3?1:3;$('fast').classList.toggle('on',speed===3);$('pause').classList.remove('on');$('pause').textContent='Pauza'};
-let sure=0;$('reset').onclick=()=>{if(!sure){sure=1;$('reset').textContent='Opravdu?';$('reset').classList.add('on');setTimeout(()=>{sure=0;$('reset').textContent='Nová hra';$('reset').classList.remove('on')},3000);return}
- sure=0;$('reset').textContent='Nová hra';$('reset').classList.remove('on');newGame();say('Nové město! Začni silnicí a domy.')};
-function size(){const m=$('map'),w=m.clientWidth,h=m.clientHeight;ts=Math.max(8,Math.floor(Math.min(w/COLS,h/ROWS)));dpr=window.devicePixelRatio||1;
- cv.style.width=ts*COLS+'px';cv.style.height=ts*ROWS+'px';cv.width=ts*COLS*dpr;cv.height=ts*ROWS*dpr}
-const ro=new ResizeObserver(size);ro.observe($('map'));
-// ikonky tlačítek kreslíme stejnými funkcemi do malých pláten
-function drawIcons(){const realG=g,rts=ts;
- document.querySelectorAll('.tb').forEach(b=>{const id=b.dataset.t,ctx=b.querySelector('canvas').getContext('2d');g=ctx;const s=96;
-  g.clearRect(0,0,s,s);g.fillStyle='#8cc84b';rr(0,0,s,s,18);
-  if(id==='road')road(0,0,s,[1,1,0,0]);else if(id==='house')house(0,0,s,1);else if(id==='factory')factory(0,0,s,2);else if(id==='shop')shop(0,0,s,5);else if(id==='tree')tree(0,0,s);
-  else{g.fillStyle='#ffc93c';rr(s*.2,s*.38,s*.5,s*.3,8);g.fillStyle='#18263b';rr(s*.16,s*.66,s*.6,s*.14,7);g.fillStyle='#ffc93c';g.fillRect(s*.68,s*.46,s*.14,s*.06);g.fillStyle='#9aa3ad';g.fillRect(s*.8,s*.3,s*.06,s*.46);g.fillStyle='#cfe8ff';g.fillRect(s*.3,s*.43,s*.14,s*.12)}});
- g=realG;ts=rts}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.grid&&d.grid.length===N){S=d;S.grid.forEach(c=>{c.busy=0;c.inc=0;c.ft=0});recompute();return true}}catch(_){}return false}
-if(!load())newGame();
-drawIcons();size();pick('road');
-let acc=0,gacc=0;
-function frame(t){const dt=lastT<0?0:Math.min(.1,(t-lastT)/1000);lastT=t;
- for(let k=0;k<speed;k++)step(dt);
- acc+=dt;gacc+=dt;if(gacc>.5){gacc=0;checkGoal();$('money').textContent=Math.floor(S.money);$('pop').textContent=cnt('house')*4;$('crates').textContent=S.delivered}
- if(acc>3){acc=0;save()}
- if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
- draw();requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-addEventListener('pagehide',save);
-}
-</script>
+<div id="info" class="info" hidden></div>
+<div id="toast"></div>
+<div id="modal" class="modal" hidden><div class="card" id="card"></div></div>
+<script src="game.js"></script>
 </body></html>
