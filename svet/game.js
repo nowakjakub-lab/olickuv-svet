@@ -556,7 +556,7 @@ mini.addEventListener('pointerdown',e=>{e.preventDefault();const r=mini.getBound
 /* ---------------- start ---------------- */
 if(!load())freshWorld();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
 size();buildChips();buildTools();drawMini();pick('look');drawPortrait($('oliC'));speedUI();sndUI();chipsUI();questUI();
 if(!S.intro){S.intro=1;intro()}
 let last=-1,uiT=0,saveT=0;
